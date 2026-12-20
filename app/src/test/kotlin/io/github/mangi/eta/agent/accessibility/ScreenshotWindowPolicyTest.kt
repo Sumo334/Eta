@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.accessibility
 
+import io.github.mangi.eta.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -8,7 +9,7 @@ class ScreenshotWindowPolicyTest {
     fun `only confirmed own accessibility overlay is excluded`() {
         assertEquals(
             ScreenshotWindowPolicy.Decision.EXCLUDE,
-            decide(overlay = true, resolvedPackage = "io.github.mangi.eta"),
+            decide(overlay = true, resolvedPackage = "${BuildConfig.APPLICATION_ID}"),
         )
         assertEquals(
             ScreenshotWindowPolicy.Decision.CAPTURE,
@@ -57,7 +58,7 @@ class ScreenshotWindowPolicyTest {
         active = active,
         focused = focused,
         resolvedPackage = resolvedPackage,
-        ownPackage = "io.github.mangi.eta",
+        ownPackage = "${BuildConfig.APPLICATION_ID}",
         excludedPackages = excluded,
     )
 }

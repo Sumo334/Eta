@@ -1,5 +1,6 @@
 package io.github.mangi.eta.hook.system
 
+import io.github.mangi.eta.BuildConfig
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,7 +10,7 @@ import org.junit.Test
 
 class AccessibilityServiceEnforcerTest {
     private val component =
-        "io.github.mangi.eta/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService"
+        "${BuildConfig.APPLICATION_ID}/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService"
 
     @Test
     fun `adds target while preserving other accessibility services`() {
@@ -41,9 +42,9 @@ class AccessibilityServiceEnforcerTest {
             appendAccessibilityServiceIfMissing(similar, component),
         )
         assertEquals(
-            "io.github.mangi.eta/.accessibility.AgentAccessibilityService:$component",
+            "${BuildConfig.APPLICATION_ID}/.accessibility.AgentAccessibilityService:$component",
             appendAccessibilityServiceIfMissing(
-                "io.github.mangi.eta/.accessibility.AgentAccessibilityService",
+                "${BuildConfig.APPLICATION_ID}/.accessibility.AgentAccessibilityService",
                 component,
             ),
         )
@@ -163,6 +164,37 @@ class AccessibilityServiceEnforcerTest {
                 protocolVersion = AccessibilityProtectionProtocol.VERSION,
                 senderUid = 10_124,
                 appUid = 10_123,
+            ),
+        )
+    }
+
+    @Test
+    fun `API 33 relies on receiver signature permission without sender UID`() {
+        assertTrue(
+            isAccessibilityControlRequestValid(
+                ordered = true,
+                protocolVersion = AccessibilityProtectionProtocol.VERSION,
+                senderUid = -1,
+                appUid = 10_123,
+                senderIdentityAvailable = false,
+            ),
+        )
+        assertFalse(
+            isAccessibilityControlRequestValid(
+                ordered = false,
+                protocolVersion = AccessibilityProtectionProtocol.VERSION,
+                senderUid = -1,
+                appUid = 10_123,
+                senderIdentityAvailable = false,
+            ),
+        )
+        assertFalse(
+            isAccessibilityControlRequestValid(
+                ordered = true,
+                protocolVersion = AccessibilityProtectionProtocol.VERSION - 1,
+                senderUid = -1,
+                appUid = 10_123,
+                senderIdentityAvailable = false,
             ),
         )
     }

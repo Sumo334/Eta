@@ -85,7 +85,14 @@ internal class AgentExecutionService : Service() {
         if (foregroundActive || startRejected) return
         leases.attachOwner(owner)
         try {
-            startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            val notification = notification()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                // specialUse is an Android 14 foreground-service type. Android 13 must use
+                // the legacy overload so it does not receive an unknown service-type bit.
+                startForeground(NOTIFICATION_ID, notification)
+            }
             foregroundActive = true
         } catch (failure: RuntimeException) {
             startRejected = true

@@ -9,8 +9,10 @@ import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityWindowInfo
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -93,6 +95,11 @@ internal class AccessibilityScreenshotCapturer(
         val startedAt = SystemClock.elapsedRealtime()
         val allWindows = service.windows
             ?: return AgentAccessibilityService.ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            allWindows.forEach { window -> runCatching { window.recycle() } }
+            signalWindowsSubmitted()
+            return captureDisplayScreenshot(Display.DEFAULT_DISPLAY)
+        }
         val wm = service.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
             ?: return AgentAccessibilityService.ScreenshotCaptureResult.unavailable().also {
                 allWindows.forEach { window -> runCatching { window.recycle() } }
@@ -191,10 +198,11 @@ internal class AccessibilityScreenshotCapturer(
 
         for (window in captureWindows) {
             runCatching {
-                service.takeScreenshotOfWindow(
-                    window.id,
-                    screenshotExecutor,
-                    object : AccessibilityService.TakeScreenshotCallback {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    service.takeScreenshotOfWindow(
+                        window.id,
+                        screenshotExecutor,
+                        object : AccessibilityService.TakeScreenshotCallback {
                         override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
                             try {
                                 val sw = convertToSoftwareBitmap(screenshot)
@@ -225,7 +233,10 @@ internal class AccessibilityScreenshotCapturer(
                             latch.countDown()
                         }
                     },
-                )
+                    )
+                } else {
+                    throw IllegalStateException("takeScreenshotOfWindow requires API 34")
+                }
             }.onFailure {
                 synchronized(lock) {
                     if (acceptingResults.get()) {

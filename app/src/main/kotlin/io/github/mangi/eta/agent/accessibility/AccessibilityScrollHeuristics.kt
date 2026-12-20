@@ -107,6 +107,13 @@ internal object AccessibilityScrollHeuristics {
     private const val MAX_SCROLL_SEARCH_NODES = 512
     private const val SCROLL_ANCHOR_NODE_LIMIT = 48
 
+    // ACTION_SCROLL_IN_DIRECTION 是 API 34 字段；用反射读取，API 33 上返回 -1。
+    private val scrollInDirectionActionId: Int = runCatching {
+        val field = AccessibilityNodeInfo.AccessibilityAction::class.java
+            .getDeclaredField("ACTION_SCROLL_IN_DIRECTION")
+        (field.get(null) as? AccessibilityNodeInfo.AccessibilityAction)?.id ?: -1
+    }.getOrDefault(-1)
+
     private val SCROLL_ACTION_IDS = setOf(
         AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
         AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
@@ -118,7 +125,7 @@ internal object AccessibilityScrollHeuristics {
         AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id,
         AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_LEFT.id,
         AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT.id,
-        AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id,
+        scrollInDirectionActionId,
     )
 
     private val VERTICAL_DIRECTION_ACTION_IDS = setOf(
@@ -239,7 +246,7 @@ internal object AccessibilityScrollHeuristics {
                 )
             }
         }
-        val inDirection = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id
+        val inDirection = scrollInDirectionActionId
         if (inDirection in actionIds) {
             val args = Bundle().apply {
                 putInt(
@@ -361,7 +368,7 @@ internal object AccessibilityScrollHeuristics {
                 AccessibilityNodeInfo.ACTION_SCROLL_FORWARD in actions ||
                     AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD in actions
                 ) -> 2
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id in actions -> 1
+            scrollInDirectionActionId in actions -> 1
             else -> 0
         }
     }

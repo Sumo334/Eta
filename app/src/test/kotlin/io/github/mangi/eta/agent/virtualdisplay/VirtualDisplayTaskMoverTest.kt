@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.virtualdisplay
 
 import android.view.Display
+import io.github.mangi.eta.BuildConfig
 import io.github.mangi.eta.agent.virtualdisplay.VirtualDisplayTaskMover.TaskCandidate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,7 +15,7 @@ class VirtualDisplayTaskMoverTest {
     fun selectTaskIgnoresTasksAlreadyOnMainDisplayEvenWhenPackageMatches() {
         val candidates = listOf(
             TaskCandidate(taskId = 10, displayId = Display.DEFAULT_DISPLAY, packageName = "com.target.app", visible = true),
-            TaskCandidate(taskId = 11, displayId = Display.DEFAULT_DISPLAY, packageName = "io.github.mangi.eta", visible = true),
+            TaskCandidate(taskId = 11, displayId = Display.DEFAULT_DISPLAY, packageName = BuildConfig.APPLICATION_ID, visible = true),
         )
         assertNull(
             VirtualDisplayTaskMover.selectTaskForMainHandoff(

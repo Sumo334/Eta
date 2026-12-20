@@ -40,7 +40,9 @@ android {
 
     defaultConfig {
         applicationId = "io.github.mangi.eta"
-        minSdk = 34
+        // Android 13 对应 API 33。保持 compile/target SDK 为最新版本，同时允许在 API 33 设备安装运行；
+        // 所有 API 34+ 功能必须继续通过 SDK_INT 检查或兼容回退路径访问。
+        minSdk = 33
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
         versionCode = 2026121601

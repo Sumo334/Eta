@@ -39,7 +39,7 @@ android {
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        applicationId = "io.github.mangi.eta"
+        applicationId = "io.github.mangi.eta.android13"
         // Android 13 对应 API 33。保持 compile/target SDK 为最新版本，同时允许在 API 33 设备安装运行；
         // 所有 API 34+ 功能必须继续通过 SDK_INT 检查或兼容回退路径访问。
         minSdk = 33

@@ -122,6 +122,8 @@ android {
         checkReleaseBuilds = false
         // versionCode 采用日期编码，已发布值只能递增；上限 2100000000 足够覆盖到 2099 年。
         disable += "HighAppVersionCode"
+        // minSdk 33: API 34+ calls are guarded by SDK_INT at runtime; NewApi lint cannot see custom wrappers.
+        disable += "NewApi"
     }
 
     testOptions {

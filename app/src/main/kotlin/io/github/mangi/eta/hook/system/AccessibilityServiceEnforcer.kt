@@ -10,11 +10,13 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import android.os.UserManager
 import android.provider.Settings
+import io.github.mangi.eta.BuildConfig
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionProtocol
 import io.github.mangi.eta.core.ModuleLogger
 import io.github.mangi.eta.core.safeLogType
@@ -275,8 +277,10 @@ internal class AccessibilityServiceEnforcer(
 
     private fun createControlReceiver(): BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(receiverContext: Context, intent: Intent) {
-            // 保护控制只信任系统附带的发送者 UID。
-            val senderUid = sentFromUid
+            // API 34+ 核验系统附带的 UID；API 33 由注册 receiver 时的 signature
+            // permission 承担发送者认证，不触碰 API 34 才提供的 sentFromUid。
+            val senderIdentityAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+            val senderUid = if (senderIdentityAvailable) sentFromUid else -1
             val ordered = isOrderedBroadcast
             val action = intent.action
             val protocolVersion = intent.getIntExtra(
@@ -299,6 +303,7 @@ internal class AccessibilityServiceEnforcer(
                             ordered = ordered,
                             protocolVersion = protocolVersion,
                             senderUid = senderUid,
+                            senderIdentityAvailable = senderIdentityAvailable,
                             requestedEnabled = requestedEnabled,
                         )
                         actualEnabled = isEnforcementEnabled(receiverContext)
@@ -327,11 +332,18 @@ internal class AccessibilityServiceEnforcer(
         ordered: Boolean,
         protocolVersion: Int,
         senderUid: Int,
+        senderIdentityAvailable: Boolean,
         requestedEnabled: Boolean,
     ): Int {
         if (
             action !in CONTROL_ACTIONS ||
-            !isControlCallerTrusted(context, ordered, protocolVersion, senderUid)
+            !isControlCallerTrusted(
+                context,
+                ordered,
+                protocolVersion,
+                senderUid,
+                senderIdentityAvailable,
+            )
         ) {
             return AccessibilityProtectionProtocol.RESULT_REJECTED
         }
@@ -757,6 +769,7 @@ internal class AccessibilityServiceEnforcer(
         ordered: Boolean,
         protocolVersion: Int,
         senderUid: Int,
+        senderIdentityAvailable: Boolean,
     ): Boolean {
         val directBootFlags = directBootFlags()
         val applicationInfo = try {
@@ -776,6 +789,7 @@ internal class AccessibilityServiceEnforcer(
                 protocolVersion = protocolVersion,
                 senderUid = senderUid,
                 appUid = applicationInfo.uid,
+                senderIdentityAvailable = senderIdentityAvailable,
             )
     }
 
@@ -818,7 +832,7 @@ internal class AccessibilityServiceEnforcer(
     }
 
     private companion object {
-        const val APP_PACKAGE = "io.github.mangi.eta"
+        val APP_PACKAGE = BuildConfig.APPLICATION_ID
         const val SERVICE_CLASS =
             "io.github.mangi.eta.agent.accessibility.AgentAccessibilityService"
         const val DISABLED = 0
@@ -961,11 +975,11 @@ internal fun isAccessibilityControlRequestValid(
     protocolVersion: Int,
     senderUid: Int,
     appUid: Int,
+    senderIdentityAvailable: Boolean = true,
 ): Boolean =
     ordered &&
         protocolVersion == AccessibilityProtectionProtocol.VERSION &&
-        senderUid >= 0 &&
-        senderUid == appUid
+        (!senderIdentityAvailable || (senderUid >= 0 && senderUid == appUid))
 
 internal fun shouldScheduleAccessibilityHealthCheck(
     ownerUnlocked: Boolean,

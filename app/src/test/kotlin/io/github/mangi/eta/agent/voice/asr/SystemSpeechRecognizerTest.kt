@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice.asr
 
+import io.github.mangi.eta.BuildConfig
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.ApplicationInfo
@@ -38,7 +39,7 @@ class SystemSpeechRecognizerTest {
             configured,
             SystemSpeechRecognizer.selectExternalService(
                 listOf(service(configured.packageName, configured.className)),
-                "io.github.mangi.eta",
+                "${BuildConfig.APPLICATION_ID}",
                 configured,
             ),
         )
@@ -48,7 +49,7 @@ class SystemSpeechRecognizerTest {
         assertNull(
             SystemSpeechRecognizer.selectExternalService(
                 listOf(service("third.party", "Recognizer")),
-                "io.github.mangi.eta",
+                "${BuildConfig.APPLICATION_ID}",
                 null,
             ),
         )
@@ -60,9 +61,9 @@ class SystemSpeechRecognizerTest {
             SystemSpeechRecognizer.selectExternalService(
                 listOf(
                     service("third.party", "Hidden", exported = false),
-                    service("io.github.mangi.eta", "EtaRecognitionService", permission = "android.permission.BIND_SPEECH_RECOGNITION_SERVICE"),
+                    service("${BuildConfig.APPLICATION_ID}", "EtaRecognitionService", permission = "android.permission.BIND_SPEECH_RECOGNITION_SERVICE"),
                 ),
-                "io.github.mangi.eta",
+                "${BuildConfig.APPLICATION_ID}",
                 configured,
             ),
         )
